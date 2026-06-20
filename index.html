@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>재미있는 4학년 역사 퀴즈 탐험대</title>
+    <style>
+        :root {
+            --primary-color: #4caf50;
+            --secondary-color: #ff9800;
+            --bg-color: #f0fdf4;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Nanum Gothic', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .quiz-container {
+            background-color: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            height: 15px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress {
+            background-color: var(--secondary-color);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: grid;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        .option-btn:hover {
+            background-color: #e8f5e9;
+            border-color: var(--primary-color);
+        }
+
+        .result-container {
+            display: none;
+        }
+
+        .score-text {
+            font-size: 22px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .restart-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 15px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .restart-btn:hover {
+            background-color: #43a047;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <!-- 퀴즈 화면 -->
+    <div id="quiz-screen">
+        <h1 id="quiz-title">🕵️‍♂️ 4학년 역사 퀴즈 탐험대</h1>
+        <div class="progress-bar">
+            <div id="progress" class="progress"></div>
+        </div>
+        <div id="question" class="question">질문이 여기에 표시됩니다.</div>
+        <div id="options" class="options">
+            <!-- 보기 버튼 생성 구역 -->
+        </div>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="result-screen" class="result-container">
+        <h1>🎉 탐험 완료!</h1>
+        <p class="score-text" id="score-text">100점 만점에 0점!</p>
+        <p id="feedback-text" style="font-size: 16px; margin-bottom: 25px; color: #666;"></p>
+        <button class="restart-btn" onclick="restartQuiz()">다시 도전하기</button>
+    </div>
+</div>
+
+<script>
+    // 4학년 사회 과정 맞춤 역사 퀴즈 데이터
+    const quizData = [
+        {
+            question: "우리 지역의 역사적인 유래나 전설이 담겨 있는 유형의 문화유산을 무엇이라고 할까요?",
+            options: ["무형문화재", "기록유산", "유형문화재", "자연유산"],
+            answer: 2
+        },
+        {
+            question: "옛날 사람들이 하늘에 제사를 지내거나 무덤으로 사용했던 고인돌은 어느 시대의 대표적인 유물일까요?",
+            options: ["조선 시대", "청동기 시대", "삼국 시대", "고려 시대"],
+            answer: 1
+        },
+        {
+            question: "우리 지역의 역사적 인물이나 전통문화를 직접 보고 배우기 위해 찾아가는 활동을 무엇이라고 할까요?",
+            options: ["인터넷 검색", "현장 체험 학습", "독서 활동", "수학 문제 풀기"],
+            answer: 1
+        },
+        {
+            question: "유네스코 세계유산으로 등록되어 있으며, 조선 시대 왕들의 신주를 모시고 제사를 지내는 곳은 어디일까요?",
+            options: ["경복궁", "불국사", "종묘", "석굴암"],
+            answer: 2
+        },
+        {
+            question: "형태는 없지만 예술적, 역사적 가치가 커서 지정된 문화재(예: 판소리, 탈춤 등)를 무엇이라고 할까요?",
+            options: ["무형문화재", "기념물", "등록문화재", "민속문화재"],
+            answer: 0
+        }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const questionEl = document.getElementById('question');
+    const optionsContainer = document.getElementById('options');
+    const progressEl = document.getElementById('progress');
+    const scoreTextEl = document.getElementById('score-text');
+    const feedbackTextEl = document.getElementById('feedback-text');
+
+    function loadQuiz() {
+        if (currentIdx >= quizData.length) {
+            showResult();
+            return;
+        }
+
+        // 진행바 업데이트
+        const progressPercent = (currentIdx / quizData.length) * 100;
+        progressEl.style.width = `${progressPercent}%`;
+
+        // 문제 및 보기 배치
+        const currentQuiz = quizData[currentIdx];
+        questionEl.innerText = `Q${currentIdx + 1}. ${currentQuiz.question}`;
+        
+        optionsContainer.innerHTML = '';
+        currentQuiz.options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.classList.add('option-btn');
+            button.innerText = option;
+            button.onclick = () => selectAnswer(index);
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    function selectAnswer(selectedIdx) {
+        const currentQuiz = quizData[currentIdx];
+        if (selectedIdx === currentQuiz.answer) {
+            score += Math.round(100 / quizData.length);
+        }
+        currentIdx++;
+        loadQuiz();
+    }
+
+    function showResult() {
+        quizScreen.style.display = 'none';
+        resultScreen.style.display = 'block';
+        
+        // 최종 스코어 보정 (100점 만점 기준)
+        if(score > 100) score = 100; 
+
+        scoreTextEl.innerText = `내 점수: ${score}점 / 100점`;
+        
+        if (score === 100) {
+            feedbackTextEl.innerText = "대단해요! 우리 지역의 역사 박사님이시군요! 👑";
+        } else if (score >= 60) {
+            feedbackTextEl.innerText = "와우! 역사를 아주 잘 이해하고 있어요. 조금만 더 하면 완벽해요! 👍";
+        } else {
+            feedbackTextEl.innerText = "괜찮아요! 다시 도전하면 더 높은 점수를 받을 수 있어요! 🔥";
+        }
+    }
+
+    function restartQuiz() {
+        currentIdx = 0;
+        score = 0;
+        quizScreen.style.display = 'block';
+        resultScreen.style.display = 'none';
+        loadQuiz();
+    }
+
+    // 첫 실행
+    loadQuiz();
+</script>
+
+</body>
+</html>
